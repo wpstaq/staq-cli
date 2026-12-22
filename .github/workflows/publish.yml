@@ -1,0 +1,43 @@
+# Publishes @gostaq/cli to npm when a v* tag is pushed. npm trusted
+# publishing (OIDC): no npm token exists anywhere, and npm attaches
+# provenance (this repository, this workflow, this commit) to the version.
+# The "npm" environment needs one named person's approval before it runs.
+
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs a recent npm.
+      - run: npm install -g npm@latest
+
+      - name: The tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      - name: Syntax check
+        run: for f in bin/*.js src/*.js; do node --check "$f"; done
+
+      - name: Publish
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          case "$version" in
+            *-*) npm publish --access public --tag next ;;
+            *)   npm publish --access public ;;
+          esac

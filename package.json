@@ -1,0 +1,34 @@
+{
+  "name": "@gostaq/cli",
+  "version": "1.0.0-rc.1",
+  "description": "Deploy a built static website to Staq from a terminal or CI, in one command.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "staq": "bin/staq.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OWNER/staq-cli.git"
+  },
+  "homepage": "https://github.com/OWNER/staq-cli#readme",
+  "bugs": {
+    "url": "https://github.com/OWNER/staq-cli/issues"
+  },
+  "keywords": [
+    "staq",
+    "static",
+    "deploy",
+    "cli"
+  ]
+}
