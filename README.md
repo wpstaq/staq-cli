@@ -1,11 +1,11 @@
 # Staq CLI
 
-Deploy a built static website to [Staq](https://gostaq.com) with one command, from your computer or an AI coding assistant's shell.
+Deploy a built static website to [Staq](https://wpstaq.com) with one command, from your computer or an AI coding assistant's shell.
 
 ```
 npm run build
-npx @gostaq/cli@1 login
-npx @gostaq/cli@1 deploy dist --site bobs-plumbing
+npx @wpstaq/cli@1 login
+npx @wpstaq/cli@1 deploy dist --site bobs-plumbing
 ```
 
 ```
@@ -13,19 +13,19 @@ npx @gostaq/cli@1 deploy dist --site bobs-plumbing
 ✓ release 7 started: 4 new files, 18 already on Staq
 ✓ uploaded 4 files
 ✓ checks passed
-✓ live: release 7 at https://bobs-plumbing.global.gostaq.com
+✓ live: release 7 at https://bobsplumbing.com
 ```
 
 The CLI uploads a folder your build already wrote. It builds nothing, keeps no server running, and has no dependencies.
 
-> **Always use the scoped name `@gostaq/cli`.** The unscoped packages `staq` and `staq-cli` are not Staq's.
+> **Always use the scoped name `@wpstaq/cli`.** The unscoped packages `staq` and `staq-cli` are not Staq's.
 
 ## Install
 
 You need Node.js 22 or newer. Run it with `npx` as above, or install the `staq` command:
 
 ```
-npm install -g @gostaq/cli@1
+npm install -g @wpstaq/cli@1
 staq deploy dist --site bobs-plumbing
 ```
 
@@ -90,8 +90,8 @@ Node's built-in `fetch` ignores `HTTPS_PROXY` unless you set `NODE_USE_ENV_PROXY
 ## Security
 
 - No dependencies: only Node.js's own modules run.
-- Published from this repository's GitHub Actions workflow with npm provenance. npm shows the commit and workflow that built each version.
-- Pin the major version (`@gostaq/cli@1`) in scripts.
+- Published from this repository's GitHub Actions workflow with npm provenance. npm shows the commit and workflow that built each version from 1.0.0-rc.1 on (`0.0.0` is an empty placeholder that holds the name).
+- Pin the major version (`@wpstaq/cli@1`) in scripts.
 
 Report a security problem privately to Staq support, not in an issue.
 

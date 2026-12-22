@@ -1,5 +1,5 @@
 {
-  "name": "@gostaq/cli",
+  "name": "@wpstaq/cli",
   "version": "1.0.0-rc.1",
   "description": "Deploy a built static website to Staq from a terminal or CI, in one command.",
   "license": "MIT",
@@ -19,11 +19,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/staq-cli.git"
+    "url": "git+https://github.com/wpstaq/staq-cli.git"
   },
-  "homepage": "https://github.com/OWNER/staq-cli#readme",
+  "homepage": "https://github.com/wpstaq/staq-cli#readme",
   "bugs": {
-    "url": "https://github.com/OWNER/staq-cli/issues"
+    "url": "https://github.com/wpstaq/staq-cli/issues"
   },
   "keywords": [
     "staq",

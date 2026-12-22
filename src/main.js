@@ -28,7 +28,7 @@ Login options:
 
 Run your build first (npm run build): the CLI uploads finished files only.
 Exit codes: 0 done, 1 refused, 2 wrong usage, 3 not signed in.
-Guide and source: https://www.npmjs.com/package/@gostaq/cli`;
+Guide and source: https://www.npmjs.com/package/@wpstaq/cli`;
 
 /** @param {string[]} argv */
 export async function main(argv) {
