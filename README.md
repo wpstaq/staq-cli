@@ -84,7 +84,7 @@ Don't copy that file to another computer or into CI. Both copies would renew the
 
 ## Deploy from CI
 
-With Staq's deploys from Git, your CI builds the website and a deploy job uploads the finished folder with this CLI. Staq picks where it goes from the branch: the live branch to the live website, the staging branch to its staging site, anything else nowhere. Get the workflow file from Staq › Deploy from Git; it runs:
+With Staq's deploys from Git, your CI builds the website and a deploy job uploads the finished folder with this CLI. Staq picks where it goes from the branch: the live branch to the live website, the staging branch to its staging site, anything else nowhere. Get the workflow file from Staq › Files › Deploy from Git; it runs:
 
 ```
 npx @wpstaq/cli@1 deploy <folder> --site <id>
@@ -93,7 +93,7 @@ npx @wpstaq/cli@1 report-failure --site <id>     # when the build failed
 
 **Sign-in.** The CI never uses a person's sign-in:
 
-1. `STAQ_DEPLOY_TOKEN`, a site deploy token from Staq › Deploy from Git (Bitbucket, GitLab, GitHub Enterprise Server, any other CI). Expose it to the deploy step only.
+1. `STAQ_DEPLOY_TOKEN`, a site deploy token from Staq › Files › Deploy from Git (Bitbucket, GitLab, GitHub Enterprise Server, any other CI). Expose it to the deploy step only.
 2. Else, on GitHub.com, GitHub's signed run identity: give the deploy job `permissions: id-token: write`. There is no secret to store.
 
 The sign-in lasts an hour; the CLI signs in again when it ends. If the repository is unlinked, or the token revoked, it stops with exit 3.

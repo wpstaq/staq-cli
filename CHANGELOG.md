@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0-rc.2 — 2026-12-23
+
+- **A busy website is waited out in CI.** When Staq answers a release start or finish with `site_busy` (another change to the website held it, so nothing ran), the run waits 5 seconds and tries again, up to 6 times, instead of failing the job. Staq records no refusal for `site_busy`, so before this a push that arrived during a dashboard upload failed its CI job with nothing in Staq's deploy history. Both calls are safe to repeat: the start carries its `Idempotency-Key`, and a finish of a release already live answers it as it is.
+- **Screen names:** messages and the README say "Staq › Files › Deploy from Git", where the dashboard has it (was "Staq › Deploy from Git").
+
 ## 1.1.0-rc.1 — 2026-12-23
 
 Deploys from CI (Staq's deploys from Git). On a laptop nothing changes: with none of the variables below set, every command makes the same calls, with the same `Idempotency-Key`, prompts, output and exit codes as 1.0.0.

@@ -31,6 +31,13 @@ const IDENTITY_TIMEOUT_MS = 30 * 1000;
 /** Answers worth trying again: no answer, or a 502/503/504. */
 const RETRY_STATUSES = [0, 502, 503, 504];
 const RETRIES = 2;
+/**
+ * 409 site_busy: another change to the website held its lock, so Staq ran
+ * nothing. The start and the finish wait and try again this many times,
+ * BUSY_WAIT_MS apart; Staq records no refusal for it, counting on this.
+ */
+const BUSY_RETRIES = 6;
+const BUSY_WAIT_MS = 5 * 1000;
 /** Files other hosts read and Staq doesn't: warned about, then uploaded as ordinary files. */
 const OTHER_HOSTS_FILES = ["_redirects", "_headers", "netlify.toml", "vercel.json"];
 
@@ -57,7 +64,7 @@ export function ciMode() {
   const token = env("STAQ_DEPLOY_TOKEN");
   if (token !== null) {
     if (!token.startsWith(TOKEN_PREFIX)) {
-      throw usage("STAQ_DEPLOY_TOKEN isn't a Staq site deploy token (those start with " + TOKEN_PREFIX + "). Make one in Staq › Deploy from Git.");
+      throw usage("STAQ_DEPLOY_TOKEN isn't a Staq site deploy token (those start with " + TOKEN_PREFIX + "). Make one in Staq › Files › Deploy from Git.");
     }
     return { kind: "token", token };
   }
@@ -68,7 +75,7 @@ export function ciMode() {
     throw new StaqError(NO_ID_TOKEN, { exit: EXIT.SIGNED_OUT, code: "ci_sign_in_required", guide: "git#setup" });
   }
   if (env("BITBUCKET_BUILD_NUMBER") !== null || env("GITLAB_CI") === "true") {
-    throw new StaqError("This CI job has no site deploy token. Set STAQ_DEPLOY_TOKEN in the deploy job: make a token in Staq › Deploy from Git.", { exit: EXIT.SIGNED_OUT, code: "ci_sign_in_required", guide: "git#tokens" });
+    throw new StaqError("This CI job has no site deploy token. Set STAQ_DEPLOY_TOKEN in the deploy job: make a token in Staq › Files › Deploy from Git.", { exit: EXIT.SIGNED_OUT, code: "ci_sign_in_required", guide: "git#tokens" });
   }
   return null;
 }
@@ -90,7 +97,7 @@ export function ciMode() {
  */
 export async function deployFromCi(mode, options, out) {
   if (options.staging || options.live) {
-    throw new StaqError("In CI, Staq picks the website from the branch: the live branch deploys to the live website, the staging branch to its staging site (the branch map in Staq › Deploy from Git). Remove " + (options.staging ? "--staging" : "--live") + ".", { exit: EXIT.USAGE, code: "usage", guide: "git#branches" });
+    throw new StaqError("In CI, Staq picks the website from the branch: the live branch deploys to the live website, the staging branch to its staging site (the branch map in Staq › Files › Deploy from Git). Remove " + (options.staging ? "--staging" : "--live") + ".", { exit: EXIT.USAGE, code: "usage", guide: "git#branches" });
   }
   checkSiteId(options.site);
   ciBase();
@@ -147,7 +154,8 @@ export async function deployFromCi(mode, options, out) {
     const started = await call("POST", "sites/" + segment(site) + "/releases", {
       body: { files: list, then_live: "auto", note },
       headers: { "Idempotency-Key": idempotencyKey(run, site, note, list) },
-      retry: true
+      retry: true,
+      busy: true
     });
     number = started.number;
     const uploads = Array.isArray(started.uploads) ? started.uploads : [];
@@ -200,7 +208,7 @@ export async function deployFromCi(mode, options, out) {
 async function finish(site, number) {
   const path = "sites/" + segment(site) + "/releases/" + number;
   try {
-    return await call("POST", path + "/finish", { body: { then_live: "auto" }, retry: true });
+    return await call("POST", path + "/finish", { body: { then_live: "auto" }, retry: true, busy: true });
   } catch (error) {
     if (!(error instanceof StaqError) || !(error.status === 0 || (error.status !== null && error.status >= 500) || error.code === "site_busy")) {
       throw error;
@@ -341,10 +349,11 @@ async function signIn(mode, run, site) {
  *
  * @param {string} method
  * @param {string} path
- * @param {{body?: unknown, headers?: Record<string, string>, retry?: boolean}} [options]
+ * @param {{body?: unknown, headers?: Record<string, string>, retry?: boolean, busy?: boolean}} [options]
  */
 async function call(method, path, options = {}) {
   let renewed = false;
+  let busy = 0;
   for (let attempt = 0; ; attempt++) {
     const answer = await send(method, path, current.session.session, options);
     if (answer.status === 401) {
@@ -363,6 +372,12 @@ async function call(method, path, options = {}) {
     }
     if (options.retry && RETRY_STATUSES.includes(answer.status) && attempt < RETRIES) {
       await sleep(1000 * 2 ** attempt);
+      continue;
+    }
+    if (options.busy && answer.status === 409 && answer.data.code === "site_busy" && busy < BUSY_RETRIES) {
+      busy++;
+      attempt--;
+      await sleep(BUSY_WAIT_MS);
       continue;
     }
     if (answer.status >= 200 && answer.status < 300) {
@@ -392,7 +407,7 @@ async function renew() {
 function disconnected(data) {
   const message = typeof data.error === "string" && data.error.trim() !== ""
     ? data.error.trim()
-    : "This repository was unlinked from the website in Staq, or its deploy token was revoked. Check Staq › Deploy from Git.";
+    : "This repository was unlinked from the website in Staq, or its deploy token was revoked. Check Staq › Files › Deploy from Git.";
   return new StaqError(message, { exit: EXIT.SIGNED_OUT, code: "ci_disconnected", guide: typeof data.guide === "string" ? data.guide : "git#disconnected", status: 401 });
 }
 
