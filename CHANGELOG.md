@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 — 2026-12-23
+
+The first stable version: `1.0.0-rc.2`, unchanged, checked against Staq (sign-in and the consent page, deploy, the same deploy again, a project folder, Disconnect, the sign-in IP limit). `npx @wpstaq/cli@1` now resolves.
+
 ## 1.0.0-rc.2 — 2026-12-23
 
 - `--staging` deploys to the staging site Staq names for the website (read from the website, `staging_site`), not to `<site>-staging`. That ID can belong to an earlier, deleted staging site or to another website, so the guess could miss the staging site or reach another live website. A website with no staging site is refused before anything is sent.
