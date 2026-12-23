@@ -46,7 +46,7 @@ export async function call(method, path, options = {}) {
         attempt--;
         continue;
       }
-      throw await forget();
+      throw await forget(current.refreshToken);
     }
     if (options.retry && RETRY_STATUSES.includes(answer.status) && attempt < RETRIES) {
       await sleep(1000 * 2 ** attempt);

@@ -60,6 +60,21 @@ async function currentEntry() {
   return entry && typeof entry === "object" && typeof entry.refresh_token === "string" ? entry : null;
 }
 
+/**
+ * Deletes the sign-in of $issuer only while it is still the one holding
+ * $refreshToken. A `staq login` that ran meanwhile (another terminal) saved
+ * a newer one, which stays. Answers whether it was deleted.
+ */
+async function dropIfCurrent(issuer, refreshToken) {
+  const all = await readAll();
+  const entry = all[issuer];
+  if (!entry || typeof entry !== "object" || entry.refresh_token !== refreshToken) {
+    return false;
+  }
+  await saveEntry(issuer, null);
+  return true;
+}
+
 // ---------------------------------------------------------------------------
 // HTTP
 // ---------------------------------------------------------------------------
@@ -128,9 +143,11 @@ function entryFromTokens(base, data) {
 }
 
 const ENDED = "Your Staq sign-in on this computer ended: it was disconnected in Account › Connected Apps, signed out everywhere, or unused for 30 days. Run `staq login`.";
+const SIGNED_IN_AGAIN = "This computer's Staq sign-in changed while the command ran (`staq login` in another terminal). Run the command again.";
 
 /**
- * The signed-in session for the API in use: {token, role, grant, api},
+ * The signed-in session for the API in use: {token, role, grant, api,
+ * refreshToken},
  * refreshed when the access token is about to expire. With force, refreshed
  * whatever its expiry (after a 401).
  */
@@ -147,7 +164,8 @@ export async function session({ force = false } = {}) {
     token: entry.access_token,
     role: String(claims.role || ""),
     grant: String(claims.grant_id ?? ""),
-    api: String(entry.api)
+    api: String(entry.api),
+    refreshToken: entry.refresh_token
   };
 }
 
@@ -163,15 +181,28 @@ async function refresh(entry) {
     return next;
   }
   if (answer.data.error === "invalid_grant" || answer.data.error === "invalid_client") {
-    await saveEntry(entry.issuer, null);
-    throw signedOut(ENDED);
+    if (!(await dropIfCurrent(entry.issuer, entry.refresh_token))) {
+      throw new StaqError(SIGNED_IN_AGAIN, { code: "signed_in_again" });
+    }
+    // Staq's own words name the cause (disconnected, account disabled,
+    // static websites off, unused too long); the generic text only without them.
+    const reason = typeof answer.data.error_description === "string" ? answer.data.error_description.trim() : "";
+    if (reason === "") {
+      throw signedOut(ENDED);
+    }
+    throw signedOut(/sign in again\.?$/i.test(reason) ? reason.replace(/\.?$/, ": `staq login`.") : reason + " Then sign in again: `staq login`.");
   }
   throw new StaqError(String(answer.data.error_description || "Staq refused to renew the sign-in (" + answer.status + "). Try again."), { code: String(answer.data.error || "refresh_failed"), status: answer.status });
 }
 
-/** Forgets the sign-in after Staq ended it (a 401 it can't recover from). */
-export async function forget() {
-  await saveEntry(apiUrl(), null);
+/**
+ * Forgets the sign-in after Staq ended it (a 401 it can't recover from):
+ * the one holding $refreshToken, never a newer one saved meanwhile.
+ */
+export async function forget(refreshToken) {
+  if (!(await dropIfCurrent(apiUrl(), refreshToken))) {
+    return new StaqError(SIGNED_IN_AGAIN, { code: "signed_in_again" });
+  }
   return signedOut(ENDED);
 }
 

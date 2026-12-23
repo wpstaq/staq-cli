@@ -42,7 +42,7 @@ staq deploy dist --site bobs-plumbing
 | Option | |
 |---|---|
 | `--site <id>` | The website's ID, as Staq's dashboard shows it. Required. |
-| `--staging` | Deploy to the website's staging site. |
+| `--staging` | Deploy to the website's staging site (the one Staq shows for it; create it in the dashboard first). |
 | `--live` | On a website with its own domain, make the release live without asking. |
 | `--note <text>` | A note on the release, shown in Files › Releases. |
 | `--json` | Print one JSON answer and nothing else. |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc.2 — 2026-12-23
+
+- `--staging` deploys to the staging site Staq names for the website (read from the website, `staging_site`), not to `<site>-staging`. That ID can belong to an earlier, deleted staging site or to another website, so the guess could miss the staging site or reach another live website. A website with no staging site is refused before anything is sent.
+- A sign-in that Staq refuses to renew shows Staq's reason (account disabled, static websites off, unused too long, signed out everywhere) instead of one generic sentence.
+- A deploy that loses its sign-in while `staq login` runs in another terminal no longer deletes the new sign-in: only the sign-in it was using is forgotten.
+- The publish workflow installs a fixed npm version (12.2.3) instead of the newest one, in the job that can publish.
+- Needs EGM with the start replay that answers a finished release as it is now; with an older EGM, running a deploy again with `--live` uploads its files a second time before going live.
+
 ## 1.0.0-rc.1 — 2026-12-22
 
 First version.

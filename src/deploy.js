@@ -39,7 +39,7 @@ export async function deploy(options, out) {
   // Signed in before the folder is read, so a missing sign-in costs nothing.
   await session();
 
-  const siteId = options.site.toLowerCase() + (options.staging ? "-staging" : "");
+  const siteId = await targetSite(options);
   const context = await readContext(siteId, options);
 
   const { files, skippedLinks } = await listFiles(root);
@@ -135,13 +135,41 @@ async function checkFolder(root, options) {
   throw new StaqError(displayFolder(options.folder) + " has no index.html at the top. Deploy the folder that holds your home page.", { code: "release_no_home_page", guide: "building#home-page" });
 }
 
+/**
+ * The website to deploy to: --site itself, or with --staging the staging
+ * site Staq names for it. A staging site's ID is not always <site>-staging
+ * (that ID may be taken, or held by an earlier, deleted staging site), so
+ * it is read from the website, never guessed.
+ */
+async function targetSite(options) {
+  const site = options.site.toLowerCase();
+  if (!options.staging) {
+    return site;
+  }
+  let answer;
+  try {
+    answer = await call("GET", "sites/" + segment(site), { retry: true });
+  } catch (error) {
+    if (error instanceof StaqError && error.status === 404) {
+      throw new StaqError("This account has no website " + options.site + ". Check the ID in Staq's dashboard.", { code: "site_not_found", status: 404 });
+    }
+    throw error;
+  }
+  const item = answer.data && typeof answer.data === "object" && !Array.isArray(answer.data) ? answer.data : answer;
+  const staging = typeof item.staging_site === "string" && item.staging_site !== "" ? item.staging_site : null;
+  if (staging === null) {
+    throw new StaqError("Website " + options.site + " has no staging site. Create it in Staq's dashboard first, or deploy without --staging.", { code: "no_staging_site" });
+  }
+  return staging;
+}
+
 async function readContext(siteId, options) {
   try {
     return await call("GET", "sites/" + segment(siteId) + "/context", { retry: true });
   } catch (error) {
     if (error instanceof StaqError && error.status === 404) {
       throw new StaqError(options.staging
-        ? "Website " + options.site + " has no staging site, or this account has no website " + options.site + ". Create the staging site in Staq's dashboard first."
+        ? "The staging site " + siteId + " of website " + options.site + " was not found. Check it in Staq's dashboard."
         : "This account has no website " + options.site + ". Check the ID in Staq's dashboard.", { code: "site_not_found", status: 404 });
     }
     throw error;

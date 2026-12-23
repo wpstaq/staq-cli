@@ -1,6 +1,6 @@
 {
   "name": "@wpstaq/cli",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "Deploy a built static website to Staq from a terminal or CI, in one command.",
   "license": "MIT",
   "type": "module",
