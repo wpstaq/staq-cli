@@ -17,7 +17,7 @@ import { count, size } from "./output.js";
 const UPLOADS_AT_ONCE = 6;
 const UPLOAD_TRIES = 4;
 const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
-const SITE_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
+export const SITE_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
 /** Folders builds usually write to, named when someone deploys their project folder. */
 const BUILD_FOLDERS = ["dist", "out", "build", "public", "_site", ".output/public"];
 
@@ -115,7 +115,7 @@ export async function deploy(options, out) {
  * Refuses a project folder before anything is sent: a package.json and no
  * index.html at the top means the build output is somewhere else.
  */
-async function checkFolder(root, options) {
+export async function checkFolder(root, options) {
   const has = async name => access(join(root, name)).then(() => true, () => false);
   if (await has("index.html")) {
     return;
@@ -177,7 +177,7 @@ async function readContext(siteId, options) {
 }
 
 /** Stops before fingerprinting when the folder is past Staq's limits for one release. */
-function checkLimits(files, limits) {
+export function checkLimits(files, limits) {
   if (!limits || typeof limits !== "object") {
     return;
   }
@@ -202,7 +202,7 @@ function checkLimits(files, limits) {
  * Sends each missing content to its signed link, $UPLOADS_AT_ONCE at a time.
  * A dropped connection, 429 or 5xx is tried again; any other answer stops.
  */
-async function uploadAll(uploads, files, out) {
+export async function uploadAll(uploads, files, out) {
   /** @type {Map<string, {path: string, abs: string, size: number, type: string|null}>} */
   const byHash = new Map();
   for (const file of files) {
@@ -284,6 +284,6 @@ async function ask(question) {
   }
 }
 
-function displayFolder(folder) {
+export function displayFolder(folder) {
   return folder.endsWith("/") ? folder : folder + "/";
 }

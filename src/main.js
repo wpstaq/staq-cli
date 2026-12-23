@@ -1,8 +1,9 @@
 // @ts-check
-// The commands: login, logout, deploy. Answers the exit code.
+// The commands: login, logout, deploy, report-failure. Answers the exit code.
 
 import { parseArgs } from "node:util";
 import { login, logout } from "./auth.js";
+import { ciMode, deployFromCi, reportFailure } from "./ci.js";
 import { EXIT, VERSION, apiUrl } from "./config.js";
 import { deploy } from "./deploy.js";
 import { StaqError, usage } from "./errors.js";
@@ -14,17 +15,22 @@ Usage:
   staq login                         Sign this computer in (opens your browser once)
   staq logout                        Sign this computer out
   staq deploy <folder> --site <id>   Upload a built folder and make it live
+  staq report-failure --site <id>    In CI: tell Staq the build failed
 
 Deploy options:
   --site <id>      The website's ID, as Staq's dashboard shows it (required)
-  --staging        Deploy to the website's staging site
+  --staging        Deploy to the website's staging site (not in CI)
   --live           On a website with its own domain, make the release live
-                   without asking (otherwise it stops at ready)
+                   without asking (otherwise it stops at ready; not in CI)
   --note <text>    A note on the release, shown in Files › Releases
   --json           Print one JSON answer, nothing else
 
 Login options:
   --no-browser     Print the sign-in address without opening a browser
+
+In CI (deploys from Git), the CLI signs in with STAQ_DEPLOY_TOKEN when it is
+set, else with GitHub's run identity (permissions: id-token: write), and Staq
+picks the live or staging site from the branch.
 
 Run your build first (npm run build): the CLI uploads finished files only.
 Exit codes: 0 done, 1 refused, 2 wrong usage, 3 not signed in.
@@ -111,15 +117,34 @@ async function run(argv, out) {
     if (typeof values.site !== "string" || values.site === "") {
       throw usage("Name the website: staq deploy " + positionals[0] + " --site <id>");
     }
-    const result = await deploy({
+    const options = {
       folder: positionals[0],
       site: values.site,
       staging: values.staging === true,
       live: values.live === true,
       note: typeof values.note === "string" && values.note.trim() !== "" ? values.note.trim() : null
-    }, out);
+    };
+    // A laptop sets none of the CI's variables: ciMode() is null and the
+    // deploy is the laptop's, unchanged.
+    const ci = ciMode();
+    const result = ci !== null ? await deployFromCi(ci, options, out) : await deploy(options, out);
     out.result(result);
     return EXIT.OK;
+  }
+
+  if (command === "report-failure") {
+    const { values, positionals } = parse(rest, { site: { type: "string" }, json: { type: "boolean" } }, true);
+    if (positionals.length !== 0) {
+      throw usage("report-failure takes no folder: staq report-failure --site <id>");
+    }
+    if (typeof values.site !== "string" || values.site === "") {
+      throw usage("Name the website: staq report-failure --site <id>");
+    }
+    const result = await reportFailure({ site: values.site }, out);
+    out.result(result);
+    // The report went through, and the build still failed: exit 1, so the
+    // deploy job shows red and a pipeline that runs it fails.
+    return EXIT.REFUSED;
   }
 
   throw usage("Unknown command: " + command + ".");

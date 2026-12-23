@@ -36,6 +36,7 @@ staq deploy dist --site bobs-plumbing
 | `staq login` | Opens Staq in your browser once; you approve, and this computer stays signed in. Each computer you sign in on is its own connection in Account › Connected Apps. Add `--no-browser` to print the address instead. |
 | `staq logout` | Ends this computer's sign-in on Staq and deletes it here. |
 | `staq deploy <folder> --site <id>` | Uploads the folder as a new release of the website and makes it live. |
+| `staq report-failure --site <id>` | In CI only: tells Staq the run's build failed (Deploy from CI). |
 
 ### deploy
 
@@ -69,6 +70,8 @@ A link inside the folder that leads outside it is never followed. `.git` folders
 | 2 | Wrong usage |
 | 3 | Not signed in, or the sign-in ended (run `staq login`) |
 
+In CI, a first deploy that waits for confirmation and a run outrun by a newer one also exit 0, and `report-failure` exits 1 (Deploy from CI).
+
 With `--json`, a refusal is `{"ok": false, "error", "code", "guide"}`; `guide` names the topic of Staq's guide that explains it.
 
 ## Sign-in
@@ -78,6 +81,42 @@ With `--json`, a refusal is `{"ok": false, "error", "code", "guide"}`; `guide` n
 Each computer has its own sign-in, listed in Account › Connected Apps; signing in again on the same computer replaces its earlier one. The sign-in is kept in `~/.config/staq/credentials.json` (`%APPDATA%\staq\` on Windows), readable only by you. It renews itself and ends after 30 days unused. It also ends when you disconnect it in **Account › Connected Apps**, or when you sign out everywhere.
 
 Don't copy that file to another computer or into CI. Both copies would renew the same sign-in, and Staq then ends it for both. CI signs in its own way, with Staq's Git deploys.
+
+## Deploy from CI
+
+With Staq's deploys from Git, your CI builds the website and a deploy job uploads the finished folder with this CLI. Staq picks where it goes from the branch: the live branch to the live website, the staging branch to its staging site, anything else nowhere. Get the workflow file from Staq › Deploy from Git; it runs:
+
+```
+npx @wpstaq/cli@1 deploy <folder> --site <id>
+npx @wpstaq/cli@1 report-failure --site <id>     # when the build failed
+```
+
+**Sign-in.** The CI never uses a person's sign-in:
+
+1. `STAQ_DEPLOY_TOKEN`, a site deploy token from Staq › Deploy from Git (Bitbucket, GitLab, GitHub Enterprise Server, any other CI). Expose it to the deploy step only.
+2. Else, on GitHub.com, GitHub's signed run identity: give the deploy job `permissions: id-token: write`. There is no secret to store.
+
+The sign-in lasts an hour; the CLI signs in again when it ends. If the repository is unlinked, or the token revoked, it stops with exit 3.
+
+**In CI:**
+
+- `--site` names the live website or its staging site; `--staging` and `--live` are refused (exit 2): the branch decides.
+- A first deploy from a GitHub repository to a website with a domain of its own stops at ready, with a notice: a person confirms it in Staq's Releases. Exit 0.
+- A run that a newer run of the same branch already outran doesn't go live: a notice, exit 0 (`"state": "superseded"` with `--json`).
+- `report-failure` exits 1 after it reported, so the deploy job shows the failed build.
+- On GitHub, the run's summary shows the release, its address, the branch and the commit, and warnings show as annotations.
+- The CLI warns when the folder holds `_redirects`, `_headers`, `netlify.toml` or `vercel.json`: Staq doesn't read them. Set redirects and headers in Staq.
+
+**The run's details** (branch, commit, run number and link) come from the CI's own variables on GitHub, Bitbucket and GitLab. On any other CI, set them:
+
+| Variable | |
+|---|---|
+| `STAQ_BRANCH` | The branch this run built. Required with a deploy token |
+| `STAQ_COMMIT` | The commit |
+| `STAQ_RUN_NUMBER` | The CI's build number. Staq uses it to stop an older run going live after a newer one; without it, run one deploy at a time per branch |
+| `STAQ_RUN_URL` | The run's `https://` address, shown in Staq's deploy history |
+
+They also win over the CI's own variables when set.
 
 ## AI assistants
 
