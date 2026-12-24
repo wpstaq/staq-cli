@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 — 2026-12-24
+
+Deploys from CI (Staq's deploys from Git), as in 1.1.0-rc.1 and 1.1.0-rc.2 below, on npm's `latest` tag. `npx @wpstaq/cli@1`, which the CI files Staq writes call, now runs it. Nothing changes since 1.1.0-rc.2. On a laptop, every command behaves as in 1.0.0.
+
 ## 1.1.0-rc.2 — 2026-12-23
 
 - **A busy website is waited out in CI.** When Staq answers a release start or finish with `site_busy` (another change to the website held it, so nothing ran), the run waits 5 seconds and tries again, up to 6 times, instead of failing the job. Staq records no refusal for `site_busy`, so before this a push that arrived during a dashboard upload failed its CI job with nothing in Staq's deploy history. Both calls are safe to repeat: the start carries its `Idempotency-Key`, and a finish of a release already live answers it as it is.
