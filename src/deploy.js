@@ -22,7 +22,7 @@ export const SITE_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
 const BUILD_FOLDERS = ["dist", "out", "build", "public", "_site", ".output/public"];
 
 /**
- * @param {{folder: string, site: string, staging: boolean, live: boolean, note: string|null}} options
+ * @param {{folder: string, site: string, staging: boolean, live: boolean, withoutFunctions: boolean, note: string|null}} options
  * @param {ReturnType<import("./output.js").createOutput>} out
  */
 export async function deploy(options, out) {
@@ -57,10 +57,12 @@ export async function deploy(options, out) {
   const note = options.note ?? "Deployed " + basename(root) + " with the Staq CLI";
   const list = fingerprinted.map(file => ({ path: file.path, hash: file.hash, size: file.size, ...(file.type ? { type: file.type } : {}) }));
   const { grant } = await session();
+  // In the request only when asked for: without it, the same call as before.
+  const without = options.withoutFunctions ? { without_functions: true } : {};
 
   const started = await call("POST", "sites/" + segment(siteId) + "/releases", {
-    body: { files: list, then_live: "auto", base_release: base, note },
-    headers: { "Idempotency-Key": key(["start", grant, siteId, base, note, list.map(f => [f.path, f.hash, f.size, f.type ?? ""])]) },
+    body: { files: list, then_live: "auto", base_release: base, note, ...without },
+    headers: { "Idempotency-Key": key(["start", grant, siteId, base, note, list.map(f => [f.path, f.hash, f.size, f.type ?? ""]), ...Object.keys(without)]) },
     retry: true
   });
   const number = started.number;
@@ -71,7 +73,7 @@ export async function deploy(options, out) {
   if (started.status === "uploading") {
     await uploadAll(uploads, fingerprinted, out);
     out.ok("uploaded " + count(uploads.length, "file"));
-    answer = await call("POST", "sites/" + segment(siteId) + "/releases/" + number + "/finish", { body: { then_live: "auto" }, retry: true });
+    answer = await call("POST", "sites/" + segment(siteId) + "/releases/" + number + "/finish", { body: { then_live: "auto", ...without }, retry: true });
   }
   out.ok("checks passed");
 
@@ -102,8 +104,8 @@ export async function deploy(options, out) {
     return result;
   }
   await call("POST", "sites/" + segment(siteId) + "/releases/" + number + "/live", {
-    body: { base_release: base },
-    headers: { "Idempotency-Key": key(["live", grant, siteId, number, base]) },
+    body: { base_release: base, ...without },
+    headers: { "Idempotency-Key": key(["live", grant, siteId, number, base, ...Object.keys(without)]) },
     retry: true
   });
   result.state = "live";

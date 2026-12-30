@@ -1,5 +1,5 @@
 // @ts-check
-// The commands: login, logout, deploy, report-failure. Answers the exit code.
+// The commands: login, logout, deploy, pack, report-failure. Answers the exit code.
 
 import { parseArgs } from "node:util";
 import { login, logout } from "./auth.js";
@@ -8,6 +8,7 @@ import { EXIT, VERSION, apiUrl } from "./config.js";
 import { deploy } from "./deploy.js";
 import { StaqError, usage } from "./errors.js";
 import { createOutput } from "./output.js";
+import { pack } from "./pack.js";
 
 const HELP = `Staq CLI ${VERSION}: deploy a built website to Staq.
 
@@ -15,6 +16,8 @@ Usage:
   staq login                         Sign this computer in (opens your browser once)
   staq logout                        Sign this computer out
   staq deploy <folder> --site <id>   Upload a built folder and make it live
+  staq pack <folder>                 Put the project's functions (api/) into the built
+                                     folder, before staq deploy
   staq report-failure --site <id>    In CI: tell Staq the build failed
 
 Deploy options:
@@ -22,6 +25,9 @@ Deploy options:
   --staging        Deploy to the website's staging site (not in CI)
   --live           On a website with its own domain, make the release live
                    without asking (otherwise it stops at ready; not in CI)
+  --without-functions
+                   Go live although the live website has functions and this
+                   folder has none (not in CI)
   --note <text>    A note on the release, shown in Files › Releases
   --json           Print one JSON answer, nothing else
 
@@ -108,6 +114,7 @@ async function run(argv, out) {
       site: { type: "string" },
       staging: { type: "boolean" },
       live: { type: "boolean" },
+      "without-functions": { type: "boolean" },
       note: { type: "string" },
       json: { type: "boolean" }
     }, true);
@@ -122,6 +129,7 @@ async function run(argv, out) {
       site: values.site,
       staging: values.staging === true,
       live: values.live === true,
+      withoutFunctions: values["without-functions"] === true,
       note: typeof values.note === "string" && values.note.trim() !== "" ? values.note.trim() : null
     };
     // A laptop sets none of the CI's variables: ciMode() is null and the
@@ -129,6 +137,15 @@ async function run(argv, out) {
     const ci = ciMode();
     const result = ci !== null ? await deployFromCi(ci, options, out) : await deploy(options, out);
     out.result(result);
+    return EXIT.OK;
+  }
+
+  if (command === "pack") {
+    const { positionals } = parse(rest, { json: { type: "boolean" } }, true);
+    if (positionals.length !== 1) {
+      throw usage("Name the folder your build wrote: staq pack dist");
+    }
+    out.result(await pack({ folder: positionals[0] }, out));
     return EXIT.OK;
   }
 

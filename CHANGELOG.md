@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — 2026-12-30
+
+- **`staq pack <folder>`:** puts a project's functions (server code that Staq runs at `/api/…`) into the built folder, before `staq deploy`. It finds `api/**` and Next.js route handlers (`app/api/**/route.ts`, also under `src/`), joins each with the packages it uses, and writes `<folder>/_functions/`, with an `index.json` that names each one's address, methods and keys. Code several functions share is written once.
+  - A file is a function when it exports `GET`, `POST` or another method. Helpers, tests and names that start with `_` are left out; a file with one `export default` handler is named with what to change.
+  - Next.js handlers get a `NextRequest`, so `request.nextUrl` and `request.cookies` work. `next/headers`, `next/cache`, `next/navigation` and `after()` are refused with the file's name, as is `pages/api/`.
+  - Refused with the reason: packages that need a program of their own (sharp, Prisma, bcrypt, Puppeteer and others), code that reads files while it runs, functions inside the folder being deployed (everyone could read them), two files for one address, and more than 50 functions or 10 MB. Packages that open a connection of their own (nodemailer, pg and others) get a warning.
+  - The CLI still has no packages of its own. `pack` installs esbuild 0.28.2 the first time it finds a function, from a lock file with every package's hash and with install scripts off, and keeps it in the user's cache folder. `login`, `logout`, `deploy` and `report-failure` never install anything.
+- **`staq deploy --without-functions`:** Staq refuses a release with no functions when the live one has some (`functions_missing`), because it usually means `staq pack` was forgotten. This option makes it live anyway. Refused in CI. Without the option, a deploy sends the same calls and the same `Idempotency-Key` as 1.1.0.
+
 ## 1.1.0 — 2026-12-24
 
 Deploys from CI (Staq's deploys from Git), as in 1.1.0-rc.1 and 1.1.0-rc.2 below, on npm's `latest` tag. `npx @wpstaq/cli@1`, which the CI files Staq writes call, now runs it. Nothing changes since 1.1.0-rc.2. On a laptop, every command behaves as in 1.0.0.

@@ -16,7 +16,7 @@ npx @wpstaq/cli@1 deploy dist --site bobs-plumbing
 ✓ live: release 7 at https://bobsplumbing.com
 ```
 
-The CLI uploads a folder your build already wrote. It builds nothing, keeps no server running, and has no dependencies.
+The CLI uploads a folder your build already wrote. It keeps no server running and has no dependencies.
 
 > **Always use the scoped name `@wpstaq/cli`.** The unscoped packages `staq` and `staq-cli` are not Staq's.
 
@@ -36,6 +36,7 @@ staq deploy dist --site bobs-plumbing
 | `staq login` | Opens Staq in your browser once; you approve, and this computer stays signed in. Each computer you sign in on is its own connection in Account › Connected Apps. Add `--no-browser` to print the address instead. |
 | `staq logout` | Ends this computer's sign-in on Staq and deletes it here. |
 | `staq deploy <folder> --site <id>` | Uploads the folder as a new release of the website and makes it live. |
+| `staq pack <folder>` | Puts the project's functions (`api/`) into the built folder, before `staq deploy` ([Functions](#functions)). |
 | `staq report-failure --site <id>` | In CI only: tells Staq the run's build failed (Deploy from CI). |
 
 ### deploy
@@ -45,6 +46,7 @@ staq deploy dist --site bobs-plumbing
 | `--site <id>` | The website's ID, as Staq's dashboard shows it. Required. |
 | `--staging` | Deploy to the website's staging site (the one Staq shows for it; create it in the dashboard first). |
 | `--live` | On a website with its own domain, make the release live without asking. |
+| `--without-functions` | Go live although the live website has functions and this folder has none. Not in CI. |
 | `--note <text>` | A note on the release, shown in Files › Releases. |
 | `--json` | Print one JSON answer and nothing else. |
 
@@ -60,6 +62,40 @@ What a deploy does:
    - **A website on its own domain:** in a terminal it asks first; in a script, or for an assistant, it stops at ready. Make it live in Files › Releases, or run the same command with `--live`. Running it again costs nothing: every file is already on Staq.
 
 A link inside the folder that leads outside it is never followed. `.git` folders and `.DS_Store` files are skipped.
+
+### Functions
+
+A function is a small piece of server code Staq runs when a page calls its address: a Stripe checkout, a signed upload link, places left in a class. Write it in `api/` at the top of the project, one file per address:
+
+```js
+// api/checkout.js  →  https://your-website.com/api/checkout
+import Stripe from "stripe";
+
+export async function POST(request) {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const session = await stripe.checkout.sessions.create({ /* … */ });
+  return Response.json({ url: session.url });
+}
+```
+
+```
+npm run build
+npx @wpstaq/cli@1 pack dist
+npx @wpstaq/cli@1 deploy dist --site bobs-plumbing
+```
+
+```
+✓ dist/_functions/: 1 function, 341.2 KB
+  /api/checkout  POST  keys: STRIPE_SECRET_KEY
+```
+
+- `api/orders/[id].js` answers `/api/orders/12`; the handler gets `{ params: { id: "12" } }` as its second argument.
+- Next.js route handlers (`app/api/**/route.ts`) are packed too. With a static export, keep handlers that answer GET in the plain `api/` folder: Next.js stops the build on them.
+- The keys (`process.env.NAME`) are saved in Staq › Files › Functions, never in the project.
+- A plain HTML website keeps its pages in a folder of their own, such as `site/`, with `api/` next to it: `staq pack site`.
+- `pack` runs none of your code. It installs esbuild once, one fixed version checked against its hash, with install scripts off, into your cache folder.
+
+Functions need your Staq account to have them. The Staq guide's `functions` topic has the rules and limits.
 
 ### Exit codes
 
@@ -128,7 +164,7 @@ Node's built-in `fetch` ignores `HTTPS_PROXY` unless you set `NODE_USE_ENV_PROXY
 
 ## Security
 
-- No dependencies: only Node.js's own modules run.
+- No dependencies: only Node.js's own modules run. `staq pack` alone installs one tool, esbuild, at a fixed version checked against its hash, with install scripts off. In the CI files Staq writes, that is the build job, which has no access to Staq.
 - Published from this repository's GitHub Actions workflow with npm provenance. npm shows the commit and workflow that built each version from 1.0.0-rc.1 on (`0.0.0` is an empty placeholder that holds the name).
 - Pin the major version (`@wpstaq/cli@1`) in scripts.
 

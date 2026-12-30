@@ -92,10 +92,13 @@ export function ciMode() {
  * three exit 0.
  *
  * @param {Mode} mode
- * @param {{folder: string, site: string, staging: boolean, live: boolean, note: string|null}} options
+ * @param {{folder: string, site: string, staging: boolean, live: boolean, withoutFunctions: boolean, note: string|null}} options
  * @param {ReturnType<import("./output.js").createOutput>} out
  */
 export async function deployFromCi(mode, options, out) {
+  if (options.withoutFunctions) {
+    throw new StaqError("--without-functions isn't for CI: left in the file, it would let every later deploy remove the website's functions. Add staq pack to the build, or make the release live in Staq › Files › Releases.", { exit: EXIT.USAGE, code: "usage", guide: "functions#missing" });
+  }
   if (options.staging || options.live) {
     throw new StaqError("In CI, Staq picks the website from the branch: the live branch deploys to the live website, the staging branch to its staging site (the branch map in Staq › Files › Deploy from Git). Remove " + (options.staging ? "--staging" : "--live") + ".", { exit: EXIT.USAGE, code: "usage", guide: "git#branches" });
   }
